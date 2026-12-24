@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+const cache = globalThis.__mongooseConnectionCache ??= { promise: null };
+
 export const connectDB = async () => {
   const { MONGO_URI } = process.env;
 
@@ -7,6 +9,18 @@ export const connectDB = async () => {
     throw new Error("MONGO_URI is not set");
   }
 
-  await mongoose.connect(MONGO_URI);
-  console.log("MongoDB connected");
+  if (!cache.promise) {
+    cache.promise = mongoose
+      .connect(MONGO_URI)
+      .then((connection) => {
+        console.log("MongoDB connected");
+        return connection;
+      })
+      .catch((error) => {
+        cache.promise = null;
+        throw error;
+      });
+  }
+
+  await cache.promise;
 };

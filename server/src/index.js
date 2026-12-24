@@ -24,7 +24,11 @@ app.use(
   }),
 );
 app.use(express.json());
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+const clientOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+app.use(cors({ origin: clientOrigins }));
 app.use(
   morgan("combined", {
     stream: {
@@ -32,6 +36,15 @@ app.use(
     },
   }),
 );
+
+app.use("/api", async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/logs", logRoutes);
@@ -57,6 +70,8 @@ const startServer = async () => {
   }
 };
 
-if (process.env.NODE_ENV !== "test") {
+if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   startServer();
 }
+
+export default app;
