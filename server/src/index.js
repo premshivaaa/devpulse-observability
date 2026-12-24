@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import logRoutes from "./routes/logRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 
 export const app = express();
@@ -11,6 +12,7 @@ app.use(express.json());
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 
 app.use("/api/auth", authRoutes);
+app.use("/api/logs", logRoutes);
 app.use("/api/services", serviceRoutes);
 
 app.get("/api/health", (_req, res) => {
