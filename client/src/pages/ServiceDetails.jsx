@@ -58,6 +58,7 @@ export default function ServiceDetails() {
     timeLabel: bucketLabel(item.timeBucket),
   }));
   const summary = metrics.summary || {};
+  const hasLogs = (logs.logs || []).length > 0;
 
   const updateService = async (event) => {
     event.preventDefault();
@@ -124,6 +125,11 @@ export default function ServiceDetails() {
         {success && (
           <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             {success}
+          </div>
+        )}
+        {!loading && !error && !actionError && !hasLogs && (
+          <div role="status" className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-sm text-slate-400">
+            No logs have been ingested for this service yet. Charts will populate when it starts reporting.
           </div>
         )}
 

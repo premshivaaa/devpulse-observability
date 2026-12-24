@@ -113,11 +113,13 @@ export const listLogs = async (req, res, next) => {
 };
 
 export const getLogMetrics = async (req, res, next) => {
-  const { filter, error } = getLogFilter({ serviceId: req.query.serviceId });
+  const { error } = getLogFilter({ serviceId: req.query.serviceId });
   if (error) return next(new AppError(error, 400));
 
   try {
-    const logMatch = req.query.serviceId ? [{ $match: filter }] : [];
+    const logMatch = req.query.serviceId
+      ? [{ $match: { serviceId: new mongoose.Types.ObjectId(req.query.serviceId) } }]
+      : [];
     const [services, summaryRows, volumeOverTime, errorDistribution, alerts] = await Promise.all([
       Service.countDocuments(req.query.serviceId ? { _id: req.query.serviceId } : {}),
       LogEntry.aggregate([

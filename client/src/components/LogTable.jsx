@@ -87,7 +87,7 @@ export default function LogTable({ logs = [] }) {
             {filteredLogs.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">
-                  No matching log entries.
+                  {logs.length === 0 ? "No logs available yet." : "No matching log entries."}
                 </td>
               </tr>
             )}

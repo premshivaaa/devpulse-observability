@@ -53,6 +53,7 @@ export default function Dashboard() {
   const [submitting, setSubmitting] = useState(false);
 
   const summary = metrics.summary || {};
+  const hasLogs = (logs.logs || []).length > 0;
   const volumeData = (metrics.volumeOverTime || []).map((item) => ({
     ...item,
     timeLabel: bucketLabel(item.timeBucket),
@@ -148,6 +149,11 @@ export default function Dashboard() {
         {(error || actionError) && (
           <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
             {actionError || error}
+          </div>
+        )}
+        {!loading && !error && !actionError && !hasLogs && (
+          <div role="status" className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-sm text-slate-400">
+            No logs have been ingested yet. Charts will populate when services start reporting.
           </div>
         )}
 
