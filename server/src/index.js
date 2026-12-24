@@ -5,6 +5,7 @@ import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import logRoutes from "./routes/logRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 
 export const app = express();
 
@@ -18,6 +19,9 @@ app.use("/api/services", serviceRoutes);
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const startServer = async () => {
   try {

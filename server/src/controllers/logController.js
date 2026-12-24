@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import LogEntry from "../models/LogEntry.js";
 import Service from "../models/Service.js";
+import AppError from "../utils/AppError.js";
 
 const logLevels = ["INFO", "WARN", "ERROR", "FATAL"];
 
@@ -69,12 +70,12 @@ const updateServiceHealth = async (serviceId) => {
 export const ingestLog = async (req, res, next) => {
   const result = createLogSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ message: "Invalid log entry", errors: result.error.flatten() });
+    return next(result.error);
   }
 
   try {
     const serviceExists = await Service.exists({ _id: result.data.serviceId });
-    if (!serviceExists) return res.status(404).json({ message: "Service not found" });
+    if (!serviceExists) return next(new AppError("Service not found", 404));
 
     const logEntry = await LogEntry.create(result.data);
     await updateServiceHealth(logEntry.serviceId);
@@ -86,13 +87,13 @@ export const ingestLog = async (req, res, next) => {
 
 export const listLogs = async (req, res, next) => {
   const { filter, error } = getLogFilter(req.query);
-  if (error) return res.status(400).json({ message: error });
+  if (error) return next(new AppError(error, 400));
 
   const limit = Number(req.query.limit ?? 50);
   const page = Number(req.query.page ?? 1);
   if (!Number.isInteger(limit) || limit < 1 || limit > 500
     || !Number.isInteger(page) || page < 1) {
-    return res.status(400).json({ message: "Invalid pagination parameters" });
+    return next(new AppError("Invalid pagination parameters", 400));
   }
 
   try {
@@ -113,7 +114,7 @@ export const listLogs = async (req, res, next) => {
 
 export const getLogMetrics = async (req, res, next) => {
   const { filter, error } = getLogFilter({ serviceId: req.query.serviceId });
-  if (error) return res.status(400).json({ message: error });
+  if (error) return next(new AppError(error, 400));
 
   try {
     const logMatch = req.query.serviceId ? [{ $match: filter }] : [];
@@ -240,7 +241,7 @@ export const simulateLogs = async (_req, res, next) => {
   try {
     const services = await Service.find().select("_id");
     if (!services.length) {
-      return res.status(409).json({ message: "Create a service before simulating logs" });
+      return next(new AppError("Create a service before simulating logs", 409));
     }
 
     const scenarios = [
