@@ -12,7 +12,7 @@ The dashboard combines near-real-time service telemetry and centralized log inge
 
 ## 2. Key Capabilities
 
-- **JWT Authentication:** Register or sign in with an email and password. The API issues a JWT, and the client attaches it to authenticated requests.
+- **JWT Authentication and tenant isolation:** Register or sign in with an email and password. The API issues a JWT, and the client attaches it to authenticated requests. Services are associated with their owning user, and service and log endpoints restrict access to that user's services.
 - **Service Telemetry Registry:** Register services by name and environment; review their health, uptime, and configured error-rate threshold.
 - **Centralized Log Ingestion Engine:** Submit structured `INFO`, `WARN`, `ERROR`, and `FATAL` entries with timestamps, response times, stack traces, and metadata. Browse and filter ingested logs.
 - **Interactive Recharts Analytics:** Explore summary metrics, hourly log volume by severity, error distribution, and average response latency.
@@ -152,5 +152,5 @@ The test targets `http://localhost:5000/api`, so keep the backend running on por
 
 - **HTTP polling, not push updates:** The dashboard refreshes metrics and logs every five seconds using HTTP requests; it does not use WebSockets or Server-Sent Events.
 - **Local file logging without rotation:** Winston writes to local `server/logs/error.log` and `server/logs/combined.log`. The application does not configure log rotation or centralized log storage.
-- **Single-tenant demo scope:** This is a demo application, not a production multi-tenant service. Do not treat its demo authentication or data model as providing production-grade tenant isolation.
+- **Demo-grade tenant isolation:** Service and Log endpoints isolate data by the authenticated user's `ownerId`. This application is still a demo, not a production-grade observability service; review authentication, authorization, operational controls, and deployment security before production use.
 - **Seed script is destructive:** Seeding clears the configured database's user, service, and log collections before inserting demo data. Keep it confined to a disposable development database.

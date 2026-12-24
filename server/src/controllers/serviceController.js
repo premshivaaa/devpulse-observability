@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { z } from "zod";
+import LogEntry from "../models/LogEntry.js";
 import Service from "../models/Service.js";
 import AppError from "../utils/AppError.js";
 
@@ -28,9 +29,9 @@ const validateServiceId = (id, next) => {
   return false;
 };
 
-export const listServices = async (_req, res, next) => {
+export const listServices = async (req, res, next) => {
   try {
-    const services = await Service.find().sort({ createdAt: -1 });
+    const services = await Service.find({ ownerId: req.user._id }).sort({ createdAt: -1 });
     return res.json(services);
   } catch (error) {
     return next(error);
@@ -55,7 +56,7 @@ export const getService = async (req, res, next) => {
   if (!validateServiceId(req.params.id, next)) return;
 
   try {
-    const service = await Service.findById(req.params.id);
+    const service = await Service.findOne({ _id: req.params.id, ownerId: req.user._id });
     if (!service) return next(new AppError("Service not found", 404));
     return res.json(service);
   } catch (error) {
@@ -71,10 +72,14 @@ export const updateService = async (req, res, next) => {
   }
 
   try {
-    const service = await Service.findByIdAndUpdate(req.params.id, result.data, {
-      new: true,
-      runValidators: true,
-    });
+    const service = await Service.findOneAndUpdate(
+      { _id: req.params.id, ownerId: req.user._id },
+      result.data,
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
     if (!service) return next(new AppError("Service not found", 404));
     return res.json(service);
   } catch (error) {
@@ -86,8 +91,9 @@ export const deleteService = async (req, res, next) => {
   if (!validateServiceId(req.params.id, next)) return;
 
   try {
-    const service = await Service.findByIdAndDelete(req.params.id);
+    const service = await Service.findOneAndDelete({ _id: req.params.id, ownerId: req.user._id });
     if (!service) return next(new AppError("Service not found", 404));
+    await LogEntry.deleteMany({ serviceId: service._id });
     return res.json({ message: "Service deleted" });
   } catch (error) {
     return next(error);

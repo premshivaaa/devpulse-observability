@@ -115,7 +115,9 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={simulateTraffic}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+              disabled={services.length === 0}
+              title={services.length === 0 ? "Register a service before simulating traffic" : undefined}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-700 disabled:hover:text-slate-300"
             >
               <Zap size={14} /> Simulate Traffic
             </button>

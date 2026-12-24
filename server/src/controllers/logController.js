@@ -74,7 +74,10 @@ export const ingestLog = async (req, res, next) => {
   }
 
   try {
-    const serviceExists = await Service.exists({ _id: result.data.serviceId });
+    const serviceExists = await Service.exists({
+      _id: result.data.serviceId,
+      ownerId: req.user._id,
+    });
     if (!serviceExists) return next(new AppError("Service not found", 404));
 
     const logEntry = await LogEntry.create(result.data);
@@ -97,6 +100,15 @@ export const listLogs = async (req, res, next) => {
   }
 
   try {
+    const serviceFilter = { ownerId: req.user._id };
+    if (req.query.serviceId) {
+      const ownedService = await Service.exists({ _id: req.query.serviceId, ownerId: req.user._id });
+      if (!ownedService) return next(new AppError("Service not found", 404));
+      serviceFilter._id = req.query.serviceId;
+    }
+    const ownedServices = await Service.find(serviceFilter).select("_id");
+    filter.serviceId = { $in: ownedServices.map((service) => service._id) };
+
     const [logs, total] = await Promise.all([
       LogEntry.find(filter)
         .populate("serviceId", "name environment")
@@ -117,11 +129,16 @@ export const getLogMetrics = async (req, res, next) => {
   if (error) return next(new AppError(error, 400));
 
   try {
-    const logMatch = req.query.serviceId
-      ? [{ $match: { serviceId: new mongoose.Types.ObjectId(req.query.serviceId) } }]
-      : [];
-    const [services, summaryRows, volumeOverTime, errorDistribution, alerts] = await Promise.all([
-      Service.countDocuments(req.query.serviceId ? { _id: req.query.serviceId } : {}),
+    const serviceFilter = { ownerId: req.user._id };
+    if (req.query.serviceId) {
+      const ownedService = await Service.exists({ _id: req.query.serviceId, ownerId: req.user._id });
+      if (!ownedService) return next(new AppError("Service not found", 404));
+      serviceFilter._id = req.query.serviceId;
+    }
+    const ownedServices = await Service.find(serviceFilter).select("_id");
+    const serviceIds = ownedServices.map((service) => service._id);
+    const logMatch = [{ $match: { serviceId: { $in: serviceIds } } }];
+    const [summaryRows, volumeOverTime, errorDistribution, alerts] = await Promise.all([
       LogEntry.aggregate([
         ...logMatch,
         {
@@ -167,6 +184,7 @@ export const getLogMetrics = async (req, res, next) => {
         { $sort: { level: 1 } },
       ]),
       LogEntry.aggregate([
+        ...logMatch,
         { $sort: { timestamp: -1, _id: -1 } },
         {
           $group: {
@@ -203,7 +221,6 @@ export const getLogMetrics = async (req, res, next) => {
         },
         { $lookup: { from: Service.collection.name, localField: "_id", foreignField: "_id", as: "service" } },
         { $unwind: "$service" },
-        ...(req.query.serviceId ? [{ $match: { _id: new mongoose.Types.ObjectId(req.query.serviceId) } }] : []),
         {
           $match: {
             $expr: { $gt: ["$errorRate", "$service.errorRateThreshold"] },
@@ -225,7 +242,7 @@ export const getLogMetrics = async (req, res, next) => {
     const summary = summaryRows[0];
     return res.json({
       summary: {
-        totalServices: services,
+        totalServices: serviceIds.length,
         totalLogs: summary?.totalLogs ?? 0,
         errorRate: summary ? (summary.errorLogs / summary.totalLogs) * 100 : 0,
         avgLatencyMs: summary?.avgLatencyMs ?? 0,
@@ -239,11 +256,11 @@ export const getLogMetrics = async (req, res, next) => {
   }
 };
 
-export const simulateLogs = async (_req, res, next) => {
+export const simulateLogs = async (req, res, next) => {
   try {
-    const services = await Service.find().select("_id");
+    const services = await Service.find({ ownerId: req.user._id }).select("_id");
     if (!services.length) {
-      return next(new AppError("Create a service before simulating logs", 409));
+      return next(new AppError("Register at least one service before simulating traffic", 400));
     }
 
     const scenarios = [
