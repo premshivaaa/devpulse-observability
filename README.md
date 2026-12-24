@@ -1,3 +1,5 @@
+**Live Demo:** https://devpulse-observability.vercel.app
+
 # DevPulse — Cloud Microservices & Log Observability Dashboard
 
 DevPulse is a full-stack observability demo for monitoring microservices through a single dashboard. It brings service health, structured application logs, request latency, error rates, and threshold-based alerts together so a developer or operator can quickly spot changes in service behavior.
