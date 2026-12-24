@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, Clock3, Server, Trash2 } from "lucide-react";
+import { Activity, ArrowLeft, Clock3, Copy, Server, Trash2 } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -44,6 +44,8 @@ export default function ServiceDetails() {
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
   const [success, setSuccess] = useState("");
+  const [copyError, setCopyError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (service && !initializedForm.current) {
@@ -59,6 +61,22 @@ export default function ServiceDetails() {
   }));
   const summary = metrics.summary || {};
   const hasLogs = (logs.logs || []).length > 0;
+  const apiBaseUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
+  const curlExample = `curl -X POST "${apiBaseUrl}/logs" \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer <your-jwt-token>" \\
+  --data-raw '{"serviceId":"${service?._id}","logLevel":"INFO","message":"Example log from my service"}'`;
+
+  const copyCurlExample = async () => {
+    setCopyError("");
+    setCopied(false);
+    try {
+      await navigator.clipboard.writeText(curlExample);
+      setCopied(true);
+    } catch {
+      setCopyError("Unable to copy. Please select and copy the command.");
+    }
+  };
 
   const updateService = async (event) => {
     event.preventDefault();
@@ -152,6 +170,25 @@ export default function ServiceDetails() {
           <MetricCard icon={Server} label="Total Services" value={summary.totalServices ?? 0} subtext="Services monitored" tone="cyan" />
           <MetricCard icon={Activity} label="Total Logs" value={Number(summary.totalLogs ?? 0).toLocaleString()} subtext="For this service" tone="emerald" />
           <MetricCard icon={Clock3} label="Avg Latency" value={`${Number(summary.avgLatencyMs ?? 0).toFixed(0)} ms`} subtext={`Error rate ${Number(summary.errorRate ?? 0).toFixed(2)}%`} tone="amber" />
+        </section>
+
+        <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-white">Push Logs via API</h2>
+              <p className="mt-1 text-sm text-slate-500">Send logs from an external microservice using this service ID.</p>
+            </div>
+            <button
+              type="button"
+              onClick={copyCurlExample}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+            >
+              <Copy size={14} /> {copied ? "Copied" : "Copy curl"}
+            </button>
+          </div>
+          <p className="mt-4 break-all font-mono text-xs text-slate-400">Service ID: {service._id}</p>
+          <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-cyan-100"><code>{curlExample}</code></pre>
+          {copyError && <p role="alert" className="mt-2 text-xs text-rose-300">{copyError}</p>}
         </section>
 
         <section className="grid gap-4 xl:grid-cols-2">

@@ -49,6 +49,7 @@ export default function Dashboard() {
   const [showRegister, setShowRegister] = useState(false);
   const [serviceName, setServiceName] = useState("");
   const [environment, setEnvironment] = useState("production");
+  const [errorRateThreshold, setErrorRateThreshold] = useState("10");
   const [actionError, setActionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -75,9 +76,14 @@ export default function Dashboard() {
     setActionError("");
     setSubmitting(true);
     try {
-      await api.post("/services", { name: serviceName.trim(), environment });
+      await api.post("/services", {
+        name: serviceName.trim(),
+        environment,
+        errorRateThreshold: Number(errorRateThreshold),
+      });
       setServiceName("");
       setEnvironment("production");
+      setErrorRateThreshold("10");
       setShowRegister(false);
       await refetch();
     } catch (requestError) {
@@ -285,6 +291,19 @@ export default function Dashboard() {
                   <option value="staging">Staging</option>
                   <option value="development">Development</option>
                 </select>
+              </label>
+              <label className="block text-sm font-medium text-slate-300">
+                Error Rate Threshold (%)
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="0.1"
+                  value={errorRateThreshold}
+                  onChange={(event) => setErrorRateThreshold(event.target.value)}
+                  className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400/60"
+                />
               </label>
               {actionError && <p role="alert" className="text-sm text-rose-300">{actionError}</p>}
               <button type="submit" disabled={submitting} className="w-full rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-60">
