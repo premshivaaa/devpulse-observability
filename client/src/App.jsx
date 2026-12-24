@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import ServiceDetails from "./pages/ServiceDetails";
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -14,45 +16,6 @@ function ProtectedRoute({ children }) {
   }
 
   return user ? children : <Navigate to="/login" replace />;
-}
-
-function Dashboard() {
-  const { user, logout } = useAuth();
-  return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">DevPulse</p>
-            <h1 className="mt-2 text-3xl font-bold">Dashboard</h1>
-          </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:border-slate-500"
-          >
-            Log out
-          </button>
-        </div>
-        <p className="mt-6 text-slate-400">
-          Welcome{user?.name ? `, ${user.name}` : ""}. Cloud observability overview.
-        </p>
-      </div>
-    </main>
-  );
-}
-
-function ServiceDetails() {
-  const { id } = useParams();
-  return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
-      <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">Service</p>
-        <h1 className="mt-2 text-3xl font-bold">Service Details</h1>
-        <p className="mt-4 text-slate-400">Service ID: {id}</p>
-      </div>
-    </main>
-  );
 }
 
 export default function App() {
